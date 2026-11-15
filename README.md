@@ -61,14 +61,17 @@
 工具在本组合里都不存在，留着它就是提示词里关于委派的最长一段在描述一个没有的能力。
 
 替换成 `text/persona-delegation.md`：说明四个工具不在组合里，工作只从 Agent Team 走，并把
-具体规则指回 `zcode-team:brief` 段。
+具体规则指回 `team:brief` 段（由 `dsh-agent-team-tools` 提供）。
 
 **替换只覆盖标题到审批段之前**：`# Delegation` 末尾还夹着一段与委派无关的全局规则
 （"For actions that are hard to reverse or outward-facing, confirm first…"）。按标题边界整段
 替换会把它一起删掉，而别处没有重述——紧跟的 `# Git` 只讲 commit/push 授权。生成器用
 `APPROVAL_ANCHOR` 定位该段起点，锚点之后到下一个标题之间原样带过；锚点缺失时抛错而不是猜。
 
-**4. 新增 `src/brief.js`（`zcode-team:brief` 段）**
+**4. ~~新增 `src/brief.js`（`zcode-team:brief` 段）~~ —— 已撤（2026-11-09）**
+
+下面这段描述的是撤掉之前的设计。段落文本已移交给 `dsh-agent-team-tools`：它通过 `activePresets`
+把 `team:formation` 与 `team:brief` 只发给 `zcode-team`。本包现在只贡献组合，不贡献提示词段落。
 
 `team:policy` 讲了共享文件系统、写作用域、任务依赖、`inactive` 的含义、对等消息格式，以及
 Lead 必须等必需的 teammate。它没讲的是：一个 teammate 的 `prompt` 里必须有什么。
@@ -80,6 +83,13 @@ Lead 必须等必需的 teammate。它没讲的是：一个 teammate 的 `prompt
 
 这段 Lead 和 teammate **都会读到**：子继承父 preset 的段落（`applyChildComposition` →
 `composeFrom`），所以措辞必须对称，不能写成"你指示它汇报"。
+
+**Team 工具行**：本预设的子列表末尾挂 `- id: agent-team-tools` / `name: 'dsh-agent-team-tools'`，
+把九个 Team 工具与四段提示词装进这个 Agent 的作用域；`check-patch` 里有一条 "the Team tool row is
+mounted by this preset" 守着它。运行时（`agent-team`）与面板（`ui-agent-team`）由
+`dsh-agent-team-tools` 的 bundle 在 profile 级插入——那是进程级服务，进预设会变成每个 Agent
+一份名册，Lead 与队友就互相看不见了。
+
 
 ## 装配结果
 
@@ -119,30 +129,26 @@ Team 运行时本身。`agent-team` / `tool-agent-team` / `ui-agent-team` 来自
 
 ```sh
 npm run preset   # 重新生成 cordis.patch.yml（唯一写者，必须字节幂等）
-npm run check    # 31 项：身份重贴、门控就地、行数锁定、persona 正文替换、审批段保留、
-                 #       再生成字节一致。任何机器可跑
-npm run unit     # brief 段的门控（有 agentTeams 渲染全文、没有则空）、四要点都在、
-                 #       汇报节奏是第 4 点且双向、排除进度流水账、不重复 team:policy 的内容
+npm run check    # 31 项：身份重贴、门控就地、行数锁定、无提示词行残留、persona 正文替换、
+                 #       审批段保留、再生成字节一致。任何机器可跑
 npm run verify   # 真装真起，读活注册表（需要磁盘上可解析的 dsh 安装）
 ```
 
-`check` 与 `unit` 在**任何**机器上都能跑。`verify` 需要能 `discoverInstallAnchor()` 定位到
+`check` 在**任何**机器上都能跑。`verify` 需要能 `discoverInstallAnchor()` 定位到
 磁盘上的 dsh 包；本机 dsh 跑在 `app.asar` 里，该脚本会抛 `cannot locate the dsh installation`
 ——不是本包的缺陷，`dsh-zcode` 与 `dsh-zcode-ptc` 的同名脚本在本机同样抛。
 
 本机可用的装载验证是 `dsh --profile <name> --dump-config`：输出组合后的完整插件树，可核对
-六条门控落在委派行上、`zcode-team-brief` 行存在、`zcode-subagent-return-guidance` 不在预设块内。
+六条门控落在委派行上、预设块里没有任何提示词行、`zcode-subagent-return-guidance` 不在预设块内。
 
 ## 目录
 
 ```
 src/index.js              空模块，说明本包是纯 patch bundle
-src/brief.js              zcode-team:brief 段（门控在 agentTeams 服务上）
 text/persona-delegation.md  替换 persona 的 # Delegation 正文
 cordis.patch.yml          生成产物，不要手改
 scripts/make-preset.mjs   唯一写者
 scripts/check-patch.mjs   静态检查（无需 dsh 安装）
-scripts/unit-brief.mjs    brief 段的单元测试
 scripts/verify-mount.mjs  真装真起（需要 dsh 安装）
 ```
 

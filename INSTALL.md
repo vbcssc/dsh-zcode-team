@@ -11,8 +11,8 @@
 
 所以它必须和 `@deepseek-ai/dsh-experimental-agent-team-profile` **装在同一个 profile**。装在
 没选该 bundle 的 profile 上，preset 仍会出现、仍可选，但没有 `spawn_teammate`，提示词会如实
-说明本部署没有委派机制并让模型自己做——这是 `src/brief.js` 门控在 `agentTeams` 服务上的结果，
-不是故障。
+说明本部署没有委派机制并让模型自己做——这是 `dsh-agent-team-tools` 未服务该预设、且组合里没有 Team
+工具的结果，不是故障。
 
 ## 依赖关系
 
@@ -72,5 +72,5 @@ npm run verify   # 真装真起（需要磁盘上可解析的 dsh 安装）
 的同名脚本在本机同样抛。
 
 本机可用的装载验证是 `dsh --profile <name> --dump-config`：它输出组合后的完整插件树，
-可以直接核对六条 `disabled: true` 落在委派行上、`zcode-team-brief` 行存在、
+可以直接核对六条 `disabled: true` 落在委派行上、预设块里没有任何提示词行、
 `zcode-subagent-return-guidance` 不在预设块里。

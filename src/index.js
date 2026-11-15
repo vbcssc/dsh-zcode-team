@@ -7,8 +7,8 @@
  * `package.json` declares `dsh.bundle.patch`. Nothing is mounted from here, so a
  * profile that loads this package gets no plugin named `dsh-zcode-team`.
  *
- * The one plugin this bundle does mount is its prompt section, exported as
- * `dsh-zcode-team/brief` and referenced by a row in the generated patch. It is a
+ * This bundle mounts no plugin of its own. Its Team prompt text comes from
+ * `dsh-agent-team-tools`, which serves the presets named in that row's `activePresets`. It is a
  * subpath export rather than the package root because the patch resolves a row's
  * `name` through profile package resolution, and a row naming the root would run this
  * file instead.

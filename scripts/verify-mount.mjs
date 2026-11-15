@@ -3,9 +3,10 @@
  * verify-mount.mjs — does a real dsh boot ACCEPT this bundle, ACTIVATE the preset,
  * and actually offer the Agent Team tools instead of the subagent ones?
  *
- * `unit-brief.mjs` proves the section's gate on a stand-in context. That is necessary
- * and not sufficient: the gate can be right while the composition is wrong. Five
- * failure modes are invisible to it —
+ * The brief section moved to `dsh-agent-team-tools`, so this bundle mounts no prompt
+ * row of its own; what it contributes is the composition. Checking the composition is
+ * necessary and not sufficient: the gate can be right while the composition is wrong.
+ * Five failure modes are invisible to it —
  *
  *   1. the six gated rows are still mounted, because `disabled: true` landed at the
  *      wrong indent or on a row id the preset does not have;
@@ -87,7 +88,10 @@ function check(label, ok, detail) {
 function installInto(dir) {
   const target = join(dir, 'node_modules', 'dsh-zcode-team')
   rmSync(target, { recursive: true, force: true })
-  for (const entry of ['package.json', 'src', 'text']) {
+  // `cordis.patch.yml` is part of the installed package: `package.json`'s
+  // `dsh.bundle.patch` points at it, so a copy without it is not the package a real
+  // install would produce.
+  for (const entry of ['package.json', 'src', 'text', 'cordis.patch.yml']) {
     copyTree(join(ROOT, entry), join(target, entry))
   }
   return target
@@ -117,17 +121,22 @@ async function main() {
   writeFileSync(join(dir, 'cordis.patch.yml'), '[]\n')
   writeFileSync(join(dir, 'pnpm-workspace.yaml'), 'packages:\n  - .\n\nnodeLinker: hoisted\nautoInstallPeers: false\n')
 
-  // The sibling bundles are copied, not symlinked: `copyTree` is the helper this
-  // harness already uses, and a symlink through `node_modules` on Windows needs the
-  // profile to be created with the right privileges.
-  for (const [name, from] of [
-    ['dsh-zcode-mode', '../../dsh-zcode'],
-    ['dsh-zcode', '../../dsh-zcode'],
-  ]) {
+  // The sibling bundle must be laid in as a PACKAGE: this preset names its rows by
+  // package specifier (`dsh-zcode-mode/situation`), and ESM resolution ignores
+  // `NODE_PATH`, so a link anywhere else does not help — the row stays pending and
+  // the only symptom is `never started`.
+  //
+  // Copied, not symlinked: a Windows symlink needs a privilege this runner does not
+  // have (EPERM), while a copy needs none. Only the entries a package needs are
+  // copied — `node_modules` is a junction to the shared dependency store, and
+  // recursing into it would clone the whole install.
+  for (const name of ['dsh-zcode-mode', 'dsh-zcode']) {
     const link = join(dir, 'node_modules', name)
     rmSync(link, { recursive: true, force: true })
-    mkdirSync(dirname(link), { recursive: true })
-    copyTree(resolve(ROOT, from), link)
+    for (const entry of ['package.json', 'src', 'text', 'cordis.patch.yml']) {
+      const source = join(resolve(ROOT, '..', 'dsh-zcode'), entry)
+      if (existsSync(source)) copyTree(source, join(link, entry))
+    }
   }
 
   // The gates are only in the patch; a row whose `disabled:` landed at the wrong
@@ -143,13 +152,13 @@ async function main() {
 
   const target = installInto(dir)
   check('the bundle is laid into the profile as an installed package',
-    existsSync(join(target, 'src', 'brief.js')), join(target, 'src', 'brief.js'))
+    existsSync(join(target, 'cordis.patch.yml')), join(target, 'cordis.patch.yml'))
   // The generated patch is replayed as the profile layer, which is the composition
   // the boot reads — the same layer a `dsh plugin` install would apply.
   writeFileSync(join(dir, 'cordis.patch.yml'), readFileSync(PRESET_PATH, 'utf8'))
   // The install above is a COPY; a future change that restored a hard link would
   // otherwise silently write into this checkout.
-  assertDetached(join(target, 'src', 'brief.js'), join(ROOT, 'src', 'brief.js'))
+  assertDetached(join(target, 'cordis.patch.yml'), join(ROOT, 'cordis.patch.yml'))
 
   const { ctx } = await bootProfile({ launcher, dir, home: HOME, anchor, cwd: ROOT })
 
@@ -173,8 +182,10 @@ async function main() {
     'zcode-subagent-return-guidance text is still in the prompt')
 
   const sectionNames = live.assembly.sections.map(section => section.name)
-  check('the brief section is in the assembly',
-    sectionNames.includes('zcode-team:brief'), `sections: ${sectionNames.join(', ')}`)
+  // The brief section now arrives with `dsh-agent-team-tools`, which this verify
+  // profile does not install; what this bundle must not do is bring its own copy.
+  check('no Team prompt section is mounted by this bundle',
+    !sectionNames.some(name => name.endsWith(':brief')), `sections: ${sectionNames.join(', ')}`)
 
   const body = readFileSync(DELEGATION_FILE, 'utf8').replace(/\s+$/, '')
   check('the persona carries the replacement delegation body',
@@ -187,8 +198,12 @@ async function main() {
     live.persona !== undefined && live.persona.includes('For actions that are hard to reverse'),
     'the global approval rule that upstream places under `# Delegation` was dropped')
 
+  try { rmSync(HOME, { recursive: true, force: true }) } catch { /* best effort */ }
   process.stdout.write(`\n${passed.length} passed, ${failures.length} failed\n`)
-  if (failures.length > 0) process.exitCode = 1
+  // The booted composition leaves a listening web server and its workers behind, so
+  // the checks finishing is not the process finishing: without an explicit exit this
+  // gate prints its verdict and then hangs, which every runner reports as a timeout.
+  process.exit(failures.length === 0 ? 0 : 1)
 }
 
 await main()

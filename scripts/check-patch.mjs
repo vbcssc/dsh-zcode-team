@@ -69,6 +69,11 @@ check('the preset carries this bundle\'s name',
   patch.includes(`        name: '${PRESET.name}'\n`))
 check('the preset carries this bundle\'s description',
   patch.includes(`        description: '${PRESET.description}'\n`))
+// The nine Team tools belong to this preset. Without this row the preset is a Team
+// preset with a Team persona and no way to build a roster.
+check('the Team tool row is mounted by this preset',
+  patch.split('\n').filter(line => line === '          - id: agent-team-tools').length === 1
+  && patch.includes("            name: 'dsh-agent-team-tools'\n"))
 check('the preset row uses this bundle\'s row id',
   patch.includes(`    - id: ${PRESET.rowId}\n`))
 // The single most expensive failure mode: two presets sharing one `id` makes one of
@@ -87,11 +92,13 @@ for (const id of DISABLED_ROWS) {
 }
 // Counted against a literal, not against `DISABLED_ROWS.length`: that expression
 // shrinks with the list, so deleting an entry would quietly reduce the number of
-// checks that run and still pass. Six is the count this bundle's design calls for —
-// four shipped delegation tools plus this repo's two named subagents.
-check('DISABLED_ROWS still names the six rows this design requires', DISABLED_ROWS.length === 6)
-check('the patch carries exactly six new delegation gates',
-  (patch.match(/^ {16}disabled: true$/gm) ?? []).length === 6)
+// checks that run and still pass. Five is the count this bundle's design calls for —
+// three shipped delegation tools plus this repo's two named subagents. The separate
+// `tool-subagent-list-agents` row this list used to name does not exist as of dsh
+// 0.2.2-rc.1; `tool-subagent-control` registers all three Team-shared names itself.
+check('DISABLED_ROWS still names the five rows this design requires', DISABLED_ROWS.length === 5)
+check('the patch carries exactly five new delegation gates',
+  (patch.match(/^ {16}disabled: true$/gm) ?? []).length === 5)
 
 for (const id of DROPPED_TOP_ROWS) {
   check(`row \`${id}\` is removed, not merely disabled`,
@@ -108,9 +115,11 @@ check('the spawn/fork provider rows are not gated by this bundle',
 
 // --- the bundle's own row ---------------------------------------------------
 
-check('the brief row points at this package\'s subpath export',
-  patch.includes('          - id: zcode-team-brief\n')
-  && patch.includes("            name: 'dsh-zcode-team/brief'\n"))
+// Team prompt text comes from `dsh-agent-team-tools`, which serves the presets it
+// lists. This preset used to mount its own brief section; a second copy beside the
+// tools that enforce it is how the rule drifts.
+check('no Team prompt row is mounted by this preset',
+  !patch.includes('zcode-team-brief') && !patch.includes("name: 'dsh-zcode-team/brief'"))
 
 // --- persona ----------------------------------------------------------------
 

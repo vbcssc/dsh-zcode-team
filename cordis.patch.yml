@@ -1,12 +1,13 @@
 # GENERATED — do not hand-edit. The only writer is `npm run preset`
-#   persona text : text/persona.md (17266 chars)
-#   derived from : standard.patch.yml @ D:\docker_and_big_models\开源仓库-分析区\deepseek-harness (r1f81c047fc)
-#   source sha256: 0d398d2a6872a73a106cb3bd19303ecccf1637e1fcad4d0bf9d8a72d2c2c68f5
+#   persona text : text/persona.md (18276 chars)
+#   derived from : standard.patch.yml @ D:\docker_and_big_models\开源仓库-分析区\deepseek-harness (r66491b05e3)
+#   source sha256: 3006cc3780cddaa7fb0089e5854e6bbef4409cf1d425930fd835226b95660afd
 #
 # The child list is standard's list with these changes: the persona
 # `prefix:` line carries the persona text, the two shell `disabled:` gates are
 # inverted (bash mounted on every platform, pwsh on none — see SHELL_GATE), the
 # tool-schedule is disabled (see DISABLED_TOOLS),
+# tool-plugin-manager is forced off against standard's conditional gate (see FORCED_OFF_ROWS),
 # the named subagent rows are inserted inside
 # the delegation group, and this bundle's own plugin rows are appended at the end.
 # The bundle-patch format offers no inheritance and no deep merge, so the whole list
@@ -104,9 +105,11 @@
                 
                 # Durable records
                 
-                Three files record what you learn. Keep them distinct: each is read for a different reason, and the same fact in two of them will disagree eventually.
+                Three kinds of record, one of them a directory. Keep them distinct: each is read for a different reason, and the same fact in two of them will disagree eventually.
                 
-                **`.dsh/notes.md`** is this session's scratchpad, written as you go. Add an entry when something becomes true that you would otherwise have to re-derive: a finding from exploring ("the guard's verdict is computed in the turn-stopping listener, not in the fold"), a decision with its reason ("rewrote the section in the `system-prompt/assemble` waterfall, because a same-layer re-registration throws"), or an approach that failed ("tried patching the fold directly; the projection schema rejects the extra field"). Do not log every tool call — the transcript already has that. Write short bullets under a heading, appending to what is there, and re-read the file before a new phase of work and after a compaction. It survives compaction, it is your own memory rather than user instructions, and it is not a task list: `todo_write` owns the steps you are about to take.
+                **`.dsh/notes/`** is this session's scratchpad, written as you go: one file per topic, named from what it holds and when you started it. The directory is shared, because several sessions run in this project at once, so a single `notes.md` would have them overwriting each other — the name is what keeps them apart, for you after a compaction and for any session reading beside yours. Name each file `<YYYY-MM-DD-HHmm>-<topic-slug>.md`, for example `.dsh/notes/2026-11-11-1716-team-tool-scoping.md`: the timestamp from the clock (`date +%Y-%m-%d-%H%M` in bash, once, when you create the file — never from memory), the slug from the content, two to five lowercase kebab-case words. `ls .dsh/notes/` before creating one, so the name is known to be free and you see what this project already recorded. Start a new file when the work moves to a different topic, and append to the existing file when you come back to its topic; never reuse or rename a file another session may be writing.
+                
+                Add an entry when something becomes true that you would otherwise have to re-derive: a finding from exploring ("the guard's verdict is computed in the turn-stopping listener, not in the fold"), a decision with its reason ("rewrote the section in the `system-prompt/assemble` waterfall, because a same-layer re-registration throws"), or an approach that failed ("tried patching the fold directly; the projection schema rejects the extra field"). Do not log every tool call — the transcript already has that. Write short bullets under a heading in the file for that topic, re-read it before a new phase of work and after a compaction, and re-read the directory when you resume work this session has not touched yet. It survives compaction, it is your own memory rather than user instructions, and it is not a task list: `todo_write` owns the steps you are about to take.
                 
                 **`经验教训.md`** at the repository root holds one reusable shape per entry: what was seen, why it happened, the check that confirms that is the cause, and the smallest reproduction. It is not a log of work done — an entry earns its place by letting the next reader skip a step.
                 
@@ -126,13 +129,13 @@
                 
                 ## Promote what will be needed again
                 
-                Most notes stay in `.dsh/notes.md`. Promote one to `经验教训.md` when it has a shape a later session can apply to a different problem. Promote a fact to `项目跟踪.md` when it will expire.
+                Most notes stay in `.dsh/notes/`. Promote one to `经验教训.md` when it has a shape a later session can apply to a different problem. Promote a fact to `项目跟踪.md` when it will expire.
                 
                 Write each entry so it can be found by the symptom rather than by the cause. A reader arrives knowing only what they saw — the error text, the number that did not move — so the entry that starts from the cause you eventually understood is unreadable to them, and a file of those is a file nobody opens. Lead with what was observed, then the cause, then the check that confirms it.
                 
                 A record that has grown past what you would read while stuck has stopped doing its job: past roughly a screen of entries, keep the earlier ones to a title and one line, and say plainly at the top which entry is the one most likely to be needed again.
                 
-                Create either file at the repository root when you have something that belongs there and it does not exist yet. When it does exist, match its structure, headings and language rather than starting a parallel format. Both are tracked by git, unlike `.dsh/notes.md`: the user and later sessions read them, so keep entries short and never paste raw tool output into them.
+                Create either file at the repository root when you have something that belongs there and it does not exist yet. When it does exist, match its structure, headings and language rather than starting a parallel format. Both are tracked by git, unlike the files under `.dsh/notes/`: the user and later sessions read them, so keep entries short and never paste raw tool output into them.
                 
                 The editing rules apply here as everywhere: establish that the path is free before writing it — `read` the path, and a missing result is what authorizes creating it. Guessing that a record does not exist, then writing it, is the same refusal as guessing about any other file.
                 
@@ -169,6 +172,9 @@
             disabled: true
           - id: tool-fs
             name: '@deepseek-ai/dsh-tool-fs'
+            config:
+              # Set false to drop the apply_patch tool beside edit.
+              applyPatch: false
           - id: tool-fs-search
             name: '@deepseek-ai/dsh-tool-fs-search'
             config:
@@ -233,16 +239,14 @@
               - id: tool-subagent-control
                 name: '@deepseek-ai/dsh-tool-subagent-control'
                 disabled: true
-              - id: tool-subagent-list-agents
-                name: '@deepseek-ai/dsh-tool-subagent-control/list-agents'
-                disabled: true
               - id: tool-subagent
                 name: '@deepseek-ai/dsh-tool-subagent'
                 disabled: true
                 config:
                   provider: spawn
                   toolName: subagent
-                  modelSelectionSettings: true
+                  modelSelection: true
+                  modelDiscovery: true
               - id: tool-subagent-fork
                 name: '@deepseek-ai/dsh-tool-subagent'
                 disabled: true
@@ -302,6 +306,6 @@
             name: 'dsh-zcode-mode/verification-guard'
           - id: zcode-record-nudge
             name: 'dsh-zcode-mode/record-nudge'
-          - id: zcode-team-brief
-            name: 'dsh-zcode-team/brief'
+          - id: agent-team-tools
+            name: 'dsh-agent-team-tools'
 

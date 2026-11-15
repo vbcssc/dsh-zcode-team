@@ -92,14 +92,14 @@ export const PRESET = {
 /**
  * Delegation-group rows gated after render, in the order they appear.
  *
- * These are the four shipped delegation tools plus this repo's two named subagents.
- * `tool-subagent-control` and `tool-subagent-list-agents` must go because Team
- * re-registers `send_message` / `interrupt_agent` / `list_agents` itself, and a
- * duplicate registration throws at load.
+ * These are the three shipped delegation tools plus this repo's two named subagents.
+ * `tool-subagent-control` must go because Team re-registers `send_message` /
+ * `interrupt_agent` / `list_agents` itself, and a duplicate registration throws at
+ * load. Since 0.2.2-rc.1 that one row registers all three; the separate
+ * `tool-subagent-list-agents` row no longer exists upstream.
  */
 export const DISABLED_ROWS = [
   'tool-subagent-control',
-  'tool-subagent-list-agents',
   'tool-subagent',
   'tool-subagent-fork',
   'tool-subagent-zcode-explore',
@@ -350,33 +350,32 @@ export function annotateHeader(text) {
 export function render(args) {
   const rendered = renderZcode(args)
   const { patched: dropped } = dropTopRows(rendered)
-  return annotateHeader(renamePreset(appendBriefRow(disableDelegationRows(dropped).patched)))
+  return annotateHeader(renamePreset(appendTeamToolsRow(disableDelegationRows(dropped).patched)))
 }
 
 /**
- * Append this bundle's prompt-section row after the last row `dsh-zcode` appends.
+ * Append the Agent Team tool row after the last row this preset lists.
  *
- * `dsh-zcode`'s render fixes its own row group, so this row cannot be passed in. It
- * goes after `zcode-record-nudge`, which is the last row of that group, putting the
- * brief section last in the preset's plugin list. Registration order does not matter
- * — the section declares its own `order`.
+ * The nine Team tools belong to this preset, not to the profile: the row is mounted
+ * here, in the Agent's own scope, so no other mode can pick it up and this preset
+ * keeps its delegation rows gated off instead of colliding with them. The prompt
+ * text arrives with the same row.
  * @param text - the rendered patch.
  * @returns the patch with one more indent-10 row.
  * @throws when the anchor row is not found verbatim.
  */
-export function appendBriefRow(text) {
+export function appendTeamToolsRow(text) {
   const anchor = [
     '          - id: zcode-record-nudge',
     "            name: 'dsh-zcode-mode/record-nudge'",
   ].join('\n')
-  if (!text.includes(anchor)) throw new Error('brief row anchor not found in render output')
+  if (!text.includes(anchor)) throw new Error('team tools row anchor not found in render output')
   const row = [
-    '          - id: zcode-team-brief',
-    "            name: 'dsh-zcode-team/brief'",
+    '          - id: agent-team-tools',
+    "            name: 'dsh-agent-team-tools'",
   ].join('\n')
   return text.replace(anchor, `${anchor}\n${row}`)
 }
-
 const isMain = process.argv[1] !== undefined && resolve(process.argv[1]) === resolve(import.meta.filename)
 if (isMain) {
   const persona = composePersona()
