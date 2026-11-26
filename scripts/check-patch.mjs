@@ -129,16 +129,24 @@ check('no Team prompt row is mounted by this preset',
 const persona = composePersona()
 const body = readFileSync(DELEGATION_FILE, 'utf8').replace(/\s+$/, '')
 check('the persona carries the replacement delegation body', persona.includes(body))
+// The replacement body must keep its own last rule: when no team runtime is mounted, the
+// agent does the work itself. Dropping it leaves a preset that tells the model to delegate
+// and gives it no move when it cannot — and the check above cannot see that, because it
+// compares the persona against the same file it reads.
+check('the replacement body tells the model to do the work itself when no team is mounted',
+  /没有挂载团队运行时/.test(body)
+    && /自己做这件事/.test(body)
+    && /根本没有委派机制/.test(body))
 check('the persona no longer describes the named subagent pair',
   !persona.includes('Two named subagents are available'))
 
 // The shipped `# Delegation` section ends with a global approval rule that upstream
 // happens to place under that heading. Replacing the whole body would delete it, and
 // no other section restates it — `# Git` covers only commit/push authorization.
-const approval = 'For actions that are hard to reverse'
+const approval = '对于难以撤回'
 check('the approval paragraph survives the delegation replacement', persona.includes(approval))
 check('the approval paragraph stays inside the Delegation section',
-  persona.indexOf(approval) > persona.indexOf('# Delegation')
+  persona.indexOf(approval) > persona.indexOf('# 委派')
   && persona.indexOf(approval) < persona.indexOf('\n# Git'))
 // Also against the shipped file, because `persona` above is recomputed by the same
 // generator that the idempotence check calls. A generator that dropped the paragraph

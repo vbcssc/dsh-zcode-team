@@ -130,7 +130,7 @@ export const DROPPED_TOP_ROWS = ['zcode-subagent-return-guidance']
 export const TEAM_TOOL_NAMES = ['spawn_teammate', 'send_message', 'list_agents', 'wait_agent', 'interrupt_agent']
 
 /** The persona heading whose body {@link DELEGATION_FILE} replaces, and its successor. */
-export const DELEGATION_HEADING = '# Delegation'
+export const DELEGATION_HEADING = '# 委派'
 const NEXT_HEADING = '# Git'
 
 /**
@@ -143,7 +143,7 @@ const NEXT_HEADING = '# Git'
  * replacement body owns the text *before* this anchor and this paragraph survives
  * verbatim.
  */
-const APPROVAL_ANCHOR = 'For actions that are hard to reverse'
+const APPROVAL_ANCHOR = '对于难以撤回'
 
 /**
  * Column the delegation group's rows start at, and the column their `disabled:` line
